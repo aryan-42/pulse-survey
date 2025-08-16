@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.role == "admin";
+    }
+
+    match /tasks/{taskId} {
+      allow read: if resource.data.status == "active" || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /responses/{id} {
+      allow create: if
+        request.resource.data.taskId is string &&
+        request.resource.data.roll is string &&
+        request.resource.data.answer in ["Yes", "No"] &&
+        request.resource.data.ts is string;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /participants/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    match /invites/{id} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
